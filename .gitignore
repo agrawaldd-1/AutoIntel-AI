@@ -1,0 +1,35 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Python & ML
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+mlruns/
+ml/artifacts/*.zip
+*.joblib
+*.pkl
+*.model
+
+# Node & Frontend
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
