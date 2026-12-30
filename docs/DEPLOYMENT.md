@@ -18,9 +18,9 @@
   - `PYTHON_VERSION=3.12.10`
   - `ARTIFACTS_DIR=./artifacts`
   - `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`
-  - `ARTIFACT_ARCHIVE_URL=<Private signed/authenticated URL to autointel_artifacts_v1.1.1.zip>`
+  - `ARTIFACT_ARCHIVE_URL=https://api.github.com/repos/<owner>/<private-repo>/contents/autointel_artifacts_v1.1.1.zip` (GitHub REST Contents API automatically receives `Accept: application/vnd.github.raw+json`; `ARTIFACT_AUTH_TOKEN` is never forwarded to untrusted hosts or across redirects)
   - `ARTIFACT_ARCHIVE_SHA256=8c8438e35467cfd1cbf88d7370567ae8d5ec68dbe17e9218704d78f77e516f7a`
-  - `ARTIFACT_AUTH_TOKEN=<Private Bearer token if required by storage endpoint>`
+  - `ARTIFACT_AUTH_TOKEN=<Fine-grained GitHub PAT with Contents: Read-only on the private artifact repo>`
   - `ALLOWED_ORIGINS=https://<your-backend>.onrender.com,https://<your-frontend>.vercel.app`
 
 ### B. `autointel-backend` (Render Node.js)

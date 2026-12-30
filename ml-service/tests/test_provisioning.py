@@ -1,10 +1,17 @@
-import hashlib
+import io
 import json
+import urllib.request
 import zipfile
 from pathlib import Path
 import pytest
 
-from scripts.provision_artifacts import provision, sha256_file, verify_artifacts_dir
+from scripts.provision_artifacts import (
+    SafeRedirectHandler,
+    build_download_request,
+    provision,
+    sha256_file,
+    verify_artifacts_dir,
+)
 
 
 def _build_synthetic_zip(tmp_path: Path, tamper_manifest_hash: bool = False, unsafe_entry: bool = False) -> tuple[Path, str]:
@@ -46,6 +53,50 @@ def test_provision_valid_synthetic_archive(tmp_path: Path):
     target_dir = tmp_path / "artifacts"
     provision(target_dir, archive_url=zip_path.as_uri(), archive_sha256=zip_sha)
     assert verify_artifacts_dir(target_dir) is True
+
+
+def test_provision_github_contents_api_headers_and_mock_download(tmp_path: Path, monkeypatch):
+    zip_path, zip_sha = _build_synthetic_zip(tmp_path)
+    zip_bytes = zip_path.read_bytes()
+    captured = {}
+
+    class FakeOpener:
+        def open(self, req, timeout=120):
+            captured["url"] = req.full_url
+            captured["headers"] = {k.lower(): v for k, v in req.header_items()}
+            return io.BytesIO(zip_bytes)
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *handlers: FakeOpener())
+
+    gh_url = "https://api.github.com/repos/owner/private-artifacts/contents/autointel_artifacts_v1.1.1.zip"
+    target_dir = tmp_path / "gh_artifacts"
+    provision(target_dir, archive_url=gh_url, archive_sha256=zip_sha, auth_token="ghp_test_token_123")
+
+    assert verify_artifacts_dir(target_dir) is True
+    assert captured["headers"]["accept"] == "application/vnd.github.raw+json"
+    assert captured["headers"]["authorization"] == "Bearer ghp_test_token_123"
+
+
+def test_refuses_credential_forwarding_to_untrusted_host():
+    with pytest.raises(ValueError, match="untrusted or non-HTTPS host"):
+        build_download_request(
+            "https://evil-host.example.com/artifacts.zip",
+            auth_token="ghp_secret",
+        )
+
+
+def test_redirect_handler_strips_authorization_and_blocks_http():
+    handler = SafeRedirectHandler()
+    orig_req = urllib.request.Request(
+        "https://api.github.com/repos/o/r/contents/a.zip",
+        headers={"Authorization": "Bearer secret"},
+    )
+    redirected = handler.redirect_request(orig_req, None, 302, "Found", {}, "https://objects.githubusercontent.com/blob")
+    assert redirected is not None
+    assert "Authorization" not in redirected.headers
+
+    with pytest.raises(ValueError, match="Blocked insecure redirect"):
+        handler.redirect_request(orig_req, None, 302, "Found", {}, "http://insecure.example.com/blob")
 
 
 def test_provision_rejects_archive_sha_mismatch(tmp_path: Path):

@@ -1,8 +1,9 @@
 """Fail-closed artifact provisioning script for AutoIntel AI ML Service.
 
-Downloads a verified v1.1.1 artifact ZIP from private object storage (or local file://),
-checks archive SHA-256, rejects unsafe ZIP paths, validates artifact_manifest.json
-and all 13 artifact checksums, and atomically installs them into ARTIFACTS_DIR.
+Supports authenticated downloads from private GitHub repositories via the
+GitHub REST Contents API (Accept: application/vnd.github.raw+json) or
+configured HTTPS storage, while preventing credential forwarding to untrusted
+hosts or across redirects.
 """
 
 import hashlib
@@ -11,12 +12,29 @@ import os
 import shutil
 import sys
 import tempfile
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
 
 EXPECTED_MODEL_VERSION = "1.1.1"
 EXPECTED_ARTIFACT_COUNT = 13
+GITHUB_API_HOST = "api.github.com"
+DEFAULT_ALLOWED_AUTH_HOSTS = {GITHUB_API_HOST}
+
+
+class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Strip Authorization headers on any redirect and block non-HTTPS redirects."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed_new = urllib.parse.urlparse(newurl)
+        if parsed_new.scheme != "https":
+            raise ValueError(f"Blocked insecure redirect to scheme '{parsed_new.scheme}'")
+        new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new_req is not None:
+            new_req.headers.pop("Authorization", None)
+            new_req.unredirected_hdrs.pop("Authorization", None)
+        return new_req
 
 
 def sha256_file(path: Path) -> str:
@@ -57,18 +75,63 @@ def safe_extract_zip(zip_path: Path, dest_dir: Path) -> None:
             rel = Path(info.filename)
             if rel.is_absolute() or ".." in rel.parts:
                 raise ValueError(f"Unsafe ZIP entry rejected: {info.filename}")
-            # Reject symlinks (POSIX external_attr high bits 0o120000)
             if (info.external_attr >> 16) & 0o170000 == 0o120000:
                 raise ValueError(f"Symlink ZIP entry rejected: {info.filename}")
         zf.extractall(dest_dir)
 
 
-def download_archive(url: str, dest_zip: Path, auth_token: str = "", auth_header: str = "Authorization") -> None:
+def _get_allowed_auth_hosts() -> set[str]:
+    extra = os.getenv("ARTIFACT_ALLOWED_AUTH_HOSTS", "")
+    hosts = {h.strip().lower() for h in extra.split(",") if h.strip()}
+    return DEFAULT_ALLOWED_AUTH_HOSTS | hosts
+
+
+def build_download_request(
+    url: str,
+    auth_token: str = "",
+    auth_header: str = "Authorization",
+    allowed_auth_hosts: set[str] | None = None,
+) -> urllib.request.Request:
+    parsed = urllib.parse.urlparse(url)
     req = urllib.request.Request(url)
+    host = (parsed.hostname or "").lower()
+
+    if host == GITHUB_API_HOST:
+        req.add_header("Accept", "application/vnd.github.raw+json")
+        req.add_header("X-GitHub-Api-Version", "2022-11-28")
+        req.add_header("User-Agent", "AutoIntel-Artifact-Provisioner")
+
     if auth_token:
+        trusted_hosts = allowed_auth_hosts if allowed_auth_hosts is not None else _get_allowed_auth_hosts()
+        if parsed.scheme != "https" or host not in trusted_hosts:
+            raise ValueError(
+                f"Refusing to send ARTIFACT_AUTH_TOKEN to untrusted or non-HTTPS host: {url}"
+            )
         value = auth_token if auth_token.lower().startswith("bearer ") else f"Bearer {auth_token}"
         req.add_header(auth_header, value)
-    with urllib.request.urlopen(req, timeout=120) as resp, open(dest_zip, "wb") as out:
+
+    return req
+
+
+def download_archive(
+    url: str,
+    dest_zip: Path,
+    auth_token: str = "",
+    auth_header: str = "Authorization",
+    allowed_auth_hosts: set[str] | None = None,
+) -> None:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("https", "file"):
+        raise ValueError(f"Unsupported archive URL scheme '{parsed.scheme}'; only https or file allowed.")
+
+    req = build_download_request(
+        url,
+        auth_token=auth_token,
+        auth_header=auth_header,
+        allowed_auth_hosts=allowed_auth_hosts,
+    )
+    opener = urllib.request.build_opener(SafeRedirectHandler())
+    with opener.open(req, timeout=120) as resp, open(dest_zip, "wb") as out:
         shutil.copyfileobj(resp, out)
 
 
@@ -101,7 +164,7 @@ def provision(
         stage_dir = tmp_path / "stage"
         stage_dir.mkdir(parents=True, exist_ok=True)
 
-        print(f"[provision] Downloading artifact archive...")
+        print("[provision] Downloading artifact archive...")
         download_archive(archive_url, zip_path, auth_token=auth_token)
 
         actual_zip_sha = sha256_file(zip_path)
