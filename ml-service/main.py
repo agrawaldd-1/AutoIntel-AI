@@ -50,6 +50,22 @@ def health_check():
     }
 
 
+@app.get("/health/live")
+def liveness_check():
+    return {"status": "live"}
+
+
+@app.get("/health/ready")
+def readiness_check():
+    if not ml_service.loaded:
+        raise HTTPException(status_code=503, detail="Inference artifacts not loaded.")
+    return {
+        "status": "ready",
+        "model_version": ml_service.metadata.get("model_version", "unknown"),
+        "champion_model": ml_service.metadata.get("champion_model", "unknown"),
+    }
+
+
 @app.get("/metadata")
 def get_metadata():
     try:

@@ -213,7 +213,7 @@ class AutoIntelMLService:
         X_trans = preprocessor.transform(X_in)
         shap_vals = self.shap_explainer.shap_values(X_trans)[0]
         feat_names = list(preprocessor.get_feature_names_out())
-        cat_cols = self.metadata["categorical_features"]
+        cat_cols = sorted(self.metadata["categorical_features"], key=len, reverse=True)
 
         agg: Dict[str, float] = {}
         for fn, sv in zip(feat_names, shap_vals):
@@ -306,6 +306,7 @@ class AutoIntelMLService:
                 "diversity_fallback_used": False,
                 "unique_models_returned": 0,
                 "unique_brands_returned": 0,
+                "sort_scope": "selected_top_k",
                 "listing_notice": "Historical CarDekho dataset listings (not live dealer inventory).",
                 "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
             }
@@ -500,6 +501,7 @@ class AutoIntelMLService:
             "diversity_fallback_used": diversity_fallback_used,
             "unique_models_returned": unique_models,
             "unique_brands_returned": unique_brands,
+            "sort_scope": "selected_top_k",
             "listing_notice": "Historical CarDekho dataset listings (not live dealer inventory).",
             "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
         }

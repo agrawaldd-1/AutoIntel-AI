@@ -9,12 +9,18 @@ ARTIFACTS_DIR = Path(__file__).resolve().parent.parent / "artifacts"
 HAS_MODEL_ARTIFACTS = (ARTIFACTS_DIR / "champion_price_model.joblib").exists()
 
 
-def test_health_endpoint():
+def test_health_endpoints():
     res = client.get("/health")
     assert res.status_code == 200
     body = res.json()
     assert "status" in body
     assert "artifacts_loaded" in body
+    assert client.get("/health/live").status_code == 200
+
+
+def test_recommend_rejects_inverted_budget():
+    res = client.post("/recommend", json={"min_budget": 900000, "max_budget": 400000})
+    assert res.status_code == 422
 
 
 def test_predict_validation_error():

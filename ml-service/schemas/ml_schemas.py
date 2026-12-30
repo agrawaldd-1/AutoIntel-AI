@@ -1,5 +1,5 @@
 from typing import List, Optional, Dict, Any, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class PredictPriceRequest(BaseModel):
@@ -55,6 +55,12 @@ class RecommendRequest(BaseModel):
     max_per_model: int = Field(2, ge=1, le=10)
     sort_by: Literal["relevance", "price_asc", "price_desc", "age_asc", "mileage_desc", "km_asc"] = "relevance"
 
+    @model_validator(mode="after")
+    def check_budget_range(self):
+        if self.min_budget is not None and self.max_budget is not None and self.min_budget > self.max_budget:
+            raise ValueError("min_budget must not exceed max_budget")
+        return self
+
 
 class RecommendedCar(BaseModel):
     car_id: int
@@ -87,6 +93,7 @@ class RecommendResponse(BaseModel):
     diversity_fallback_used: bool = False
     unique_models_returned: int = 0
     unique_brands_returned: int = 0
+    sort_scope: str = "selected_top_k"
     listing_notice: str = "Historical CarDekho dataset listings (not live dealer inventory)."
     latency_ms: float
 
