@@ -1,21 +1,24 @@
 # Test Report (TEST_REPORT.md)
 
-## Phase 19.1 — Independent GitHub Audit Corrections
+## Phase 20 — Premium UI/UX Redesign & Full-Stack Verification
 
-### 1. FastAPI ML Service (`ml-service/tests/`)
+### 1. Real-Browser Playwright E2E (`frontend/e2e/autointel.spec.js`)
+- **Command**: `npx playwright test --reporter=list` (against live Vite `5174` -> Express `5000` -> MongoDB Atlas -> FastAPI `8000` with `v1.1.1` artifacts)
+- **Result**: **5 passed, 0 failed** (`7.0 s`):
+  1. Overview & Model Analytics pages render verified `v1.1.1` metrics, 4-model comparison (`N/A` for unavailable baseline CV/timing/size fields), and zero console errors (`1280x800`).
+  2. Valuation page: Hyundai i20 parity (`₹5,28,835`, conformal interval `₹4,07,816 — ₹6,85,767`, `Support: high`), asking-price marker & Deal Check, stale-result guard, and Ferrari OOD warning.
+  3. Recommender page: Diversity-aware results, `sort_scope` notice, historical listing disclaimer, Compare Selected modal (2 cars), and KNN Similar Cars modal.
+  4. Market Segments page: 3 K-Means clusters (`Budget Value Cars`, `Mid-Range Everyday`, `Upper-Mid / Touring`) and charts.
+  5. Auth & History across Tablet (`768x1024`) and Mobile (`390x844`) viewports with mobile navigation drawer.
+
+### 2. Frontend Unit/Component Tests (`frontend/src/__tests__/App.test.jsx`) & Build
+- **Vitest (`npm test`)**: **3 passed, 0 failed** (mocked API unit tests).
+- **Vite Production Build (`npm run build`)**: **Passed** (`dist/` built cleanly).
+
+### 3. FastAPI ML Service (`ml-service/tests/`)
 - **Command**: `.\.venv312\Scripts\pytest.exe -v -rs` (Python `3.12.10`)
-- **Result**: **14 passed, 0 failed**
-  - `test_ml_service.py` (10/10): health & liveness, inverted budget (`422`), validation error, metadata & K-Means segments, Hyundai i20 `v1.1.1` parity (`₹528,835.39`), rare-brand OOD warnings (`Ferrari`), recommendation parity (`diversify=False`), diversity re-ranking & sorting (`diversify=True, sort_by=price_asc`), graceful no-result handling, KNN similar cars.
-  - `test_synthetic_ci.py` (4/4 — runs in public CI without restricted datasets): synthetic pipeline + `brand` vs `brand_tier` SHAP separation, fail-closed tampered manifest checksums, `/health/ready` returning `503` when unloaded, `min_budget > max_budget` validation & no silent relaxation.
+- **Result**: **14 passed, 0 failed** (10 real `v1.1.1` tests + 4 synthetic CI tests; note that in public GitHub CI without `.joblib` binaries, the 6 `.joblib`-dependent tests in `test_ml_service.py` are skipped with `-rs` reporting while the 4 synthetic tests + 4 endpoint/schema tests execute).
 
-### 2. Express.js Backend (`backend/tests/api.test.js`)
+### 4. Express.js Backend (`backend/tests/api.test.js`)
 - **Command**: `NODE_ENV=test npm test`
-- **Result**: **5 passed, 0 failed** (health & liveness, `min_budget > max_budget` `400`, predict validation `400`, auth guard `401`, register validation `400`).
-
-### 3. React Frontend (`frontend/`)
-- **Command**: `npm test` (Vitest) & `npm run build` (Vite)
-- **Result**: **3 passed, 0 failed**; production bundle built cleanly.
-
-### 4. ML Service Resource Footprint (`v1.1.1`)
-- **Startup Load Time**: `0.399 s`
-- **Peak Working Set RAM**: `193.3 MB`
+- **Result**: **5 passed, 0 failed**.

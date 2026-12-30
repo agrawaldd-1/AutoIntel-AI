@@ -29,6 +29,6 @@ React (Vite + Tailwind) ──▶ Express.js API (JWT + Zod + MongoDB Atlas) ─
 - `ml/` — Single Google Colab-compatible notebook (`AutoIntel_ML.ipynb`), dataset, serialized artifacts, and audit reports.
 - `ml-service/` — FastAPI inference microservice serving valuation, SHAP explanations, recommendations, and market segments.
 - `backend/` — Node.js / Express.js REST API with MongoDB Atlas, JWT authentication, and valuation/recommendation history.
-- `frontend/` — React.js + Vite + Tailwind CSS + Recharts web application.
+- `frontend/` — React.js + Vite + Tailwind CSS + Recharts web application (with Playwright E2E + Vitest).
 - `docs/` — Architecture, API, and deployment documentation.
 - [MODEL_CARD.md](MODEL_CARD.md) — Verified `v1.1.1` model performance, conformal coverage, and limitations.

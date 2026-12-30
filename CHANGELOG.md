@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.0-ui] - 2026-12-30
+### Added / Redesigned (Phase 20)
+- Redesigned dark-navy UI system (`index.css`, `MainLayout.jsx`) with responsive mobile drawer, keyboard focus-visible states, and skeleton loaders.
+- Redesigned `HomePage.jsx` with automotive hero, SVG schematic, 4 capabilities, 3-step ML system explanation, and performance preview; separated technical benchmarks to `AnalyticsPage.jsx` (`/analytics`).
+- Upgraded `ValuationPage.jsx` with grouped form sections, Conformal Interval range bar + Asking-Price marker, stale-result guard, human-readable SHAP labels, and log-price non-causality disclaimer.
+- Upgraded `RecommendPage.jsx` with multi-car comparison modal, KNN modal, `sort_scope` clarity, and historical listing notice; upgraded `SegmentsPage.jsx`, `AuthPage.jsx`, and `HistoryPage.jsx`.
+- Added Playwright real-browser E2E suite (`frontend/e2e/autointel.spec.js`) across desktop, tablet, and mobile viewports (5/5 passing).
+
 ## [1.1.3-audit] - 2026-12-30
 ### Fixed (Phase 19.1 Independent GitHub Audit)
 - Fixed ambiguous SHAP categorical prefix aggregation (`brand` vs `brand_tier`) using longest-first matching in `inference_service.py` and `ml/AutoIntel_ML.ipynb`.

@@ -29,6 +29,8 @@ dist/
 build/
 coverage/
 .vite/
+test-results/
+playwright-report/
 
 # Logs & OS
 logs/
