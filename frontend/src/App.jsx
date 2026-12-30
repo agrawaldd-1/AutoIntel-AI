@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage';
 import ValuationPage from './pages/ValuationPage';
 import RecommendPage from './pages/RecommendPage';
 import SegmentsPage from './pages/SegmentsPage';
+import AnalyticsPage from './pages/AnalyticsPage';
 import HistoryPage from './pages/HistoryPage';
 import AuthPage from './pages/AuthPage';
 
@@ -18,6 +19,7 @@ export default function App() {
             <Route path="valuation" element={<ValuationPage />} />
             <Route path="recommend" element={<RecommendPage />} />
             <Route path="segments" element={<SegmentsPage />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="history" element={<HistoryPage />} />
             <Route path="auth" element={<AuthPage />} />
           </Route>
