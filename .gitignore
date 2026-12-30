@@ -15,7 +15,9 @@ venv/
 .venv/
 .venv312/
 mlruns/
-ml/artifacts/*.zip
+*.zip
+car_catalog.csv
+car_catalog.parquet
 *.joblib
 *.pkl
 *.model
