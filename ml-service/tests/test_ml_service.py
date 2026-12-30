@@ -1,7 +1,11 @@
+from pathlib import Path
+import pytest
 from fastapi.testclient import TestClient
 from main import app
 
 client = TestClient(app)
+ARTIFACTS_DIR = Path(__file__).resolve().parent.parent / "artifacts"
+HAS_MODEL_ARTIFACTS = (ARTIFACTS_DIR / "champion_price_model.joblib").exists()
 
 
 def test_health_endpoint():
@@ -12,6 +16,12 @@ def test_health_endpoint():
     assert "artifacts_loaded" in body
 
 
+def test_predict_validation_error():
+    res = client.post("/predict", json={"brand": "Hyundai", "vehicle_age": -1})
+    assert res.status_code == 422
+
+
+@pytest.mark.skipif(not HAS_MODEL_ARTIFACTS, reason="Serialized .joblib artifacts are gitignored in CI")
 def test_metadata_and_segments():
     meta = client.get("/metadata")
     assert meta.status_code == 200
@@ -27,6 +37,7 @@ def test_metadata_and_segments():
     assert len(s["segments"]) == s["optimal_k"]
 
 
+@pytest.mark.skipif(not HAS_MODEL_ARTIFACTS, reason="Serialized .joblib artifacts are gitignored in CI")
 def test_predict_price_and_conformal_bounds():
     payload = {
         "brand": "Hyundai",
@@ -50,6 +61,7 @@ def test_predict_price_and_conformal_bounds():
     assert data["market_segment"] != ""
 
 
+@pytest.mark.skipif(not HAS_MODEL_ARTIFACTS, reason="Serialized .joblib artifacts are gitignored in CI")
 def test_recommend_respects_mandatory_budget():
     payload = {
         "min_budget": 350000,
@@ -69,6 +81,7 @@ def test_recommend_respects_mandatory_budget():
         assert car["budget_compatible"] is True
 
 
+@pytest.mark.skipif(not HAS_MODEL_ARTIFACTS, reason="Serialized .joblib artifacts are gitignored in CI")
 def test_similar_cars_knn():
     res = client.post("/similar", json={"car_id": 0, "top_k": 4})
     assert res.status_code == 200
