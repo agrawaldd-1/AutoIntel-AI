@@ -154,6 +154,15 @@ def test_synthetic_service_and_shap_brand_tier_separation(synthetic_artifacts_di
     # Verify brand_tier is never swallowed into brand if present in top SHAP features
     shap_feats = [s["feature"] for s in res["shap_explanations"]]
     assert len(shap_feats) > 0
+    assert len(set(shap_feats)) == len(shap_feats)
+
+    # Deterministic prefix separation check: brand_tier must never be swallowed into brand
+    cat_cols_sorted = sorted(svc.metadata["categorical_features"], key=len, reverse=True)
+    matched = [
+        next((c for c in cat_cols_sorted if fn.replace("cat__", "").startswith(c + "_")), fn)
+        for fn in ["cat__brand_Maruti", "cat__brand_tier_Budget"]
+    ]
+    assert matched == ["brand", "brand_tier"]
 
 
 def test_fail_closed_on_tampered_manifest(synthetic_artifacts_dir: Path):

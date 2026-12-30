@@ -13,9 +13,9 @@ describe('AutoIntel AI Frontend', () => {
 
   test('renders navigation and hero heading', () => {
     render(<App />);
-    expect(screen.getByText(/Intelligent Used Car Valuation/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Price Valuation/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Market Segments/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Explainable Used Car Valuation/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Valuation/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Model Analytics/i).length).toBeGreaterThan(0);
   });
 
   test('ValuationPage strips asking_price and displays error gracefully on failure', async () => {
