@@ -11,6 +11,10 @@ describe('AutoIntel AI Backend API', () => {
     const live = await request(app).get('/api/health/live');
     expect(live.statusCode).toBe(200);
     expect(live.body.status).toBe('live');
+
+    const ready = await request(app).get('/api/health/ready');
+    expect(ready.statusCode).toBe(503);
+    expect(ready.body.status).toBe('not_ready');
   });
 
   test('POST /api/ml/recommend rejects min_budget > max_budget with 400', async () => {

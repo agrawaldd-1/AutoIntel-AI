@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -43,11 +44,23 @@ app.get('/api/health/live', (req, res) => {
 });
 
 app.get('/api/health/ready', async (req, res) => {
+  const dbReady = mongoose.connection.readyState === 1;
+  if (!dbReady) {
+    return res.status(503).json({
+      status: 'not_ready',
+      mongodb: 'disconnected',
+      error: 'MongoDB Atlas is not connected',
+    });
+  }
   try {
     const ml = await mlClient.ready();
-    return res.json({ status: 'ready', service: 'autointel-backend', ml });
+    return res.json({ status: 'ready', service: 'autointel-backend', mongodb: 'connected', ml });
   } catch (err) {
-    return res.status(err.status || 503).json({ status: 'not_ready', error: err.message });
+    return res.status(err.status || 503).json({
+      status: 'not_ready',
+      mongodb: 'connected',
+      error: err.message,
+    });
   }
 });
 

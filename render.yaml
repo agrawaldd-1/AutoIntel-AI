@@ -1,0 +1,48 @@
+services:
+  - type: web
+    name: autointel-ml
+    runtime: python
+    rootDir: ml-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: python start_render.py
+    healthCheckPath: /health/ready
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: ARTIFACTS_DIR
+        value: ./artifacts
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
+      - key: ARTIFACT_ARCHIVE_URL
+        sync: false
+      - key: ARTIFACT_ARCHIVE_SHA256
+        sync: false
+      - key: ARTIFACT_AUTH_TOKEN
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+
+  - type: web
+    name: autointel-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ML_SERVICE_URL
+        sync: false
+      - key: ML_TIMEOUT_MS
+        value: "15000"
+      - key: FRONTEND_URL
+        sync: false
