@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0-deploy-prep] - 2026-12-30
+### Added (Phase 21.1)
+- Added fail-closed private artifact provisioning script (`ml-service/scripts/provision_artifacts.py`) with archive SHA-256 verification, unsafe ZIP traversal/symlink rejection, and 13-artifact manifest checksum verification.
+- Added Render single-worker startup wrappers (`ml-service/start_render.py`, `ml-service/start.sh`) with conservative CPU thread limits (`OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`).
+- Added `render.yaml` blueprint (`autointel-ml`, `autointel-backend`) and `frontend/vercel.json` SPA rewrites & security headers.
+- Enhanced `backend/src/app.js` `/api/health/ready` to verify both MongoDB Atlas connection and FastAPI readiness (`503` if either is unavailable).
+- Added synthetic provisioning test suite (`ml-service/tests/test_provisioning.py`) and updated `docs/DEPLOYMENT.md`.
+
 ## [2.0.0-ui] - 2026-12-30
 ### Added / Redesigned (Phase 20)
 - Redesigned dark-navy UI system (`index.css`, `MainLayout.jsx`) with responsive mobile drawer, keyboard focus-visible states, and skeleton loaders.
