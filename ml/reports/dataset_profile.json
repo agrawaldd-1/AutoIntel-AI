@@ -1,0 +1,67 @@
+{
+  "dataset_name": "cardekho_dataset.csv",
+  "source_attribution": "Aditya9114/Car-price-predictor-recommender (CarDekho used-car listings)",
+  "licensing_note": "No explicit LICENSE file in upstream repository; used for educational/portfolio purposes with attribution.",
+  "sha256": "72481e7f9dbe00166742504d68fa5be466a0f271271c536316e1bf1af96a38b0",
+  "rows": 15411,
+  "columns": 14,
+  "unnamed_index_columns": [
+    "Unnamed: 0"
+  ],
+  "numerical_columns": [
+    "vehicle_age",
+    "km_driven",
+    "mileage",
+    "engine",
+    "max_power",
+    "seats",
+    "selling_price"
+  ],
+  "categorical_columns": [
+    "car_name",
+    "brand",
+    "model",
+    "seller_type",
+    "fuel_type",
+    "transmission_type"
+  ],
+  "target_column": "selling_price",
+  "target_definition": "Advertised listing price in INR (Indian Rupees), NOT verified final transaction price.",
+  "missing_values": {
+    "Unnamed: 0": 0,
+    "car_name": 0,
+    "brand": 0,
+    "model": 0,
+    "vehicle_age": 0,
+    "km_driven": 0,
+    "seller_type": 0,
+    "fuel_type": 0,
+    "transmission_type": 0,
+    "mileage": 0,
+    "engine": 0,
+    "max_power": 0,
+    "seats": 0,
+    "selling_price": 0
+  },
+  "exact_duplicates": 0,
+  "feature_duplicates_excl_index": 167,
+  "invalid_value_checks": {
+    "selling_price_le_0": 0,
+    "vehicle_age_lt_0": 0,
+    "km_driven_le_0": 0,
+    "mileage_le_0": 0,
+    "engine_le_0": 0,
+    "max_power_le_0": 0,
+    "seats_le_0": 2
+  },
+  "unique_brands": 32,
+  "unique_models": 120,
+  "price_stats_inr": {
+    "min": 40000.0,
+    "median": 556000.0,
+    "mean": 774971.1164103562,
+    "max": 39500000.0,
+    "p95": 2050000.0
+  },
+  "audit_timestamp_utc": "2026-12-30T06:33:46.445411Z"
+}
