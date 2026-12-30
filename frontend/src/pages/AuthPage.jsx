@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Lock } from 'lucide-react';
 import { authApi } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 
@@ -29,38 +30,79 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto rounded-2xl border border-slate-800 bg-slate-900/70 p-8 space-y-6">
-      <div>
+    <div className="max-w-md mx-auto surface-card p-8 space-y-6 my-6">
+      <div className="space-y-1.5">
+        <div className="w-10 h-10 rounded-lg border border-blue-500/30 bg-blue-500/10 text-blue-400 flex items-center justify-center mb-3">
+          <Lock className="w-5 h-5" />
+        </div>
         <h1 className="text-2xl font-bold text-white">{isRegister ? 'Create Account' : 'Sign In'}</h1>
-        <p className="text-xs text-slate-400 mt-1">Save your car valuations and recommendation searches to MongoDB Atlas.</p>
+        <p className="text-xs text-slate-400">
+          Authenticate with JWT to persist your valuation estimates and recommendation searches in MongoDB Atlas.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {isRegister && (
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Full Name</label>
-            <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+            <label htmlFor="auth-name" className="block text-xs text-slate-400 mb-1">Full Name</label>
+            <input
+              id="auth-name"
+              type="text"
+              required
+              minLength={2}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className="surface-input"
+            />
           </div>
         )}
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Email</label>
-          <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+          <label htmlFor="auth-email" className="block text-xs text-slate-400 mb-1">Email Address</label>
+          <input
+            id="auth-email"
+            type="email"
+            required
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className="surface-input"
+          />
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Password</label>
-          <input type="password" required minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+          <label htmlFor="auth-password" className="block text-xs text-slate-400 mb-1">Password</label>
+          <input
+            id="auth-password"
+            type="password"
+            required
+            minLength={6}
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            className="surface-input"
+          />
         </div>
 
-        {error && <p className="text-xs text-rose-400">{error}</p>}
+        {error && (
+          <div role="alert" className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg p-3">
+            {error}
+          </div>
+        )}
 
-        <button type="submit" disabled={loading} className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition">
-          {loading ? 'Please wait...' : isRegister ? 'Register' : 'Sign In'}
+        <button type="submit" disabled={loading} className="w-full btn-primary">
+          {loading ? 'Please wait...' : isRegister ? 'Create Account' : 'Sign In'}
         </button>
       </form>
 
-      <button onClick={() => setIsRegister(!isRegister)} className="text-xs text-blue-400 hover:underline">
-        {isRegister ? 'Already have an account? Sign In' : "Don't have an account? Register"}
-      </button>
+      <div className="pt-2 border-t border-slate-800 text-center">
+        <button
+          type="button"
+          onClick={() => {
+            setIsRegister(!isRegister);
+            setError('');
+          }}
+          className="text-xs text-blue-400 hover:underline"
+        >
+          {isRegister ? 'Already have an account? Sign In' : "Don't have an account? Create one"}
+        </button>
+      </div>
     </div>
   );
 }
