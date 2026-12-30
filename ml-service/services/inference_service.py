@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import time
@@ -10,21 +11,36 @@ import pandas as pd
 import shap
 from sklearn.metrics.pairwise import cosine_similarity
 
+BRAND_CANONICAL_MAP = {'isuzu': 'Isuzu', 'mercedes-amg': 'Mercedes-AMG', 'mg': 'MG', 'bmw': 'BMW'}
 BRAND_TIER_MAP = {
     'maruti': 'Budget', 'hyundai': 'Budget', 'tata': 'Budget', 'renault': 'Budget',
     'datsun': 'Budget', 'nissan': 'Budget', 'chevrolet': 'Budget', 'fiat': 'Budget',
     'honda': 'Mid-Range', 'volkswagen': 'Mid-Range', 'skoda': 'Mid-Range', 'toyota': 'Mid-Range',
     'kia': 'Mid-Range', 'mg': 'Mid-Range', 'jeep': 'Mid-Range', 'ford': 'Mid-Range',
     'mahindra': 'Mid-Range', 'isuzu': 'Mid-Range', 'mitsubishi': 'Mid-Range', 'force': 'Mid-Range',
-    'bmw': 'Premium', 'audi': 'Premium', 'mercedes-benz': 'Premium', 'volvo': 'Premium',
-    'jaguar': 'Premium', 'lexus': 'Premium', 'mini': 'Premium', 'land rover': 'Premium',
+    'bmw': 'Premium', 'audi': 'Premium', 'mercedes-benz': 'Premium', 'mercedes-amg': 'Premium',
+    'volvo': 'Premium', 'jaguar': 'Premium', 'lexus': 'Premium', 'mini': 'Premium', 'land rover': 'Premium',
     'porsche': 'Luxury', 'maserati': 'Luxury', 'rolls-royce': 'Luxury',
     'ferrari': 'Luxury', 'lamborghini': 'Luxury', 'bentley': 'Luxury'
 }
+BRAND_TIER_ORD_MAP = {'Budget': 1, 'Mid-Range': 2, 'Premium': 3, 'Luxury': 4, 'Other': 2}
+
+
+def normalize_brand(b: str) -> str:
+    s = str(b).strip()
+    return BRAND_CANONICAL_MAP.get(s.lower(), s)
 
 
 def map_brand_tier(brand: str) -> str:
     return BRAND_TIER_MAP.get(str(brand).strip().lower(), 'Other')
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(8192), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 class AutoIntelMLService:
@@ -45,9 +61,26 @@ class AutoIntelMLService:
         self.drift_baseline: Dict[str, Any] = {}
         self.shap_explainer = None
 
+    def validate_manifest(self) -> bool:
+        manifest_path = self.artifacts_dir / "artifact_manifest.json"
+        if not manifest_path.exists():
+            return False
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            manifest = json.load(f)
+        for fname, expected_hash in manifest.get("checksums_sha256", {}).items():
+            fpath = self.artifacts_dir / fname
+            if not fpath.exists():
+                raise FileNotFoundError(f"Manifest artifact missing: {fname}")
+            actual_hash = _file_sha256(fpath)
+            if actual_hash != expected_hash:
+                raise ValueError(f"Checksum mismatch for {fname}: expected {expected_hash}, got {actual_hash}")
+        return True
+
     def load_artifacts(self) -> None:
         if not self.artifacts_dir.exists():
             raise FileNotFoundError(f"Artifacts directory not found: {self.artifacts_dir}")
+
+        self.validate_manifest()
 
         self.price_model = joblib.load(self.artifacts_dir / "champion_price_model.joblib")
         self.tfidf_vectorizer = joblib.load(self.artifacts_dir / "tfidf_vectorizer.joblib")
@@ -73,10 +106,13 @@ class AutoIntelMLService:
             self.load_artifacts()
 
     def _engineer_row(self, payload: Dict[str, Any]) -> pd.DataFrame:
+        brand_norm = normalize_brand(payload["brand"])
         age_safe = max(float(payload["vehicle_age"]), 1.0)
         km_per_year = float(payload["km_driven"]) / age_safe
         power_to_engine = float(payload["max_power"]) / float(payload["engine"])
-        brand_tier = map_brand_tier(payload["brand"])
+        engine_power_log = float(np.log1p(max(float(payload["engine"]) * float(payload["max_power"]), 0.0)))
+        brand_tier = map_brand_tier(brand_norm)
+        brand_tier_ord = BRAND_TIER_ORD_MAP.get(brand_tier, 2)
 
         row = {
             "vehicle_age": int(payload["vehicle_age"]),
@@ -87,7 +123,9 @@ class AutoIntelMLService:
             "seats": int(payload["seats"]),
             "km_per_year": km_per_year,
             "power_to_engine_ratio": power_to_engine,
-            "brand": str(payload["brand"]).strip(),
+            "engine_power_log": engine_power_log,
+            "brand_tier_ord": brand_tier_ord,
+            "brand": brand_norm,
             "model": str(payload["model"]).strip(),
             "seller_type": str(payload["seller_type"]).strip(),
             "fuel_type": str(payload["fuel_type"]).strip(),
@@ -97,16 +135,44 @@ class AutoIntelMLService:
         cols = self.metadata["numeric_features"] + self.metadata["categorical_features"]
         return pd.DataFrame([row])[cols]
 
-    def _check_drift(self, row_df: pd.DataFrame) -> List[str]:
+    def _check_drift_and_support(self, row_df: pd.DataFrame, est_inr: float) -> tuple[List[str], str]:
         warnings_list = []
+        support_level = "high"
+
         num_base = self.drift_baseline.get("numeric", {})
         for col, stats in num_base.items():
+            if col not in row_df.columns:
+                continue
             val = float(row_df[col].iloc[0])
             if val < stats["p05"] * 0.5 or val > stats["p95"] * 1.5:
                 warnings_list.append(
                     f"Feature '{col}' ({val:.1f}) is outside typical training range [{stats['p05']:.1f}, {stats['p95']:.1f}]."
                 )
-        return warnings_list
+                support_level = "moderate"
+
+        brand_val = str(row_df["brand"].iloc[0])
+        model_val = str(row_df["model"].iloc[0])
+        brand_counts = self.metadata.get("training_brand_counts", {})
+        model_counts = self.metadata.get("training_model_counts", {})
+        if brand_counts:
+            b_cnt = brand_counts.get(brand_val, 0)
+            if b_cnt == 0:
+                warnings_list.append(f"Unseen brand '{brand_val}': valuation relies on tier/specs only.")
+                support_level = "low_ood"
+            elif b_cnt < 10:
+                warnings_list.append(f"Rare brand '{brand_val}' ({b_cnt} training samples): higher uncertainty.")
+                support_level = "low_ood"
+        if model_counts and model_counts.get(model_val, 0) == 0:
+            warnings_list.append(f"Unseen model '{model_val}': valuation relies on brand and vehicle specs.")
+            if support_level == "high":
+                support_level = "moderate"
+
+        if est_inr >= 2_500_000:
+            warnings_list.append("Luxury price segment (>= ₹25L): limited training density; treat interval as directional.")
+            if support_level == "high":
+                support_level = "moderate"
+
+        return warnings_list, support_level
 
     def predict_price(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         self._ensure_loaded()
@@ -158,6 +224,7 @@ class AutoIntelMLService:
         }])[km_features]
         cluster_id = int(self.kmeans_model.predict(self.cluster_scaler.transform(seg_row))[0])
         segment_name = self.metadata["kmeans"]["cluster_label_map"].get(str(cluster_id), f"Segment {cluster_id}")
+        drift_warnings, support_level = self._check_drift_and_support(X_in, est_inr)
 
         return {
             "estimated_price_inr": round(est_inr, 2),
@@ -166,9 +233,10 @@ class AutoIntelMLService:
             "nominal_coverage": float(self.metadata["conformal"]["nominal_coverage"]),
             "model_version": self.metadata["model_version"],
             "champion_model": self.metadata["champion_model"],
-            "market_segment": segment_name,
+            "market_segment": f"{segment_name} (estimated from predicted price)",
+            "support_level": support_level,
             "shap_explanations": shap_list,
-            "drift_warnings": self._check_drift(X_in),
+            "drift_warnings": drift_warnings,
             "price_definition": self.metadata["target_definition"],
         }
 

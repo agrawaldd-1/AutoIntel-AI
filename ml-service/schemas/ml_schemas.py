@@ -30,6 +30,7 @@ class PredictPriceResponse(BaseModel):
     model_version: str
     champion_model: str
     market_segment: str
+    support_level: str = "high"
     shap_explanations: List[ShapContribution]
     drift_warnings: List[str]
     price_definition: str

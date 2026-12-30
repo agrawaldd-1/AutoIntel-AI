@@ -7,6 +7,7 @@ AutoIntel AI is an end-to-end Machine Learning and Full-Stack platform for **use
 This project builds upon and significantly extends the original work by **Aditya9114**:
 - Original Repository: [Car-price-predictor-recommender](https://github.com/Aditya9114/Car-price-predictor-recommender.git)
 - Dataset: `cardekho_dataset.csv` (15,411 used-car listings from CarDekho, preserved unmodified in `ml/dataset/cardekho_dataset.csv`).
+- **Licensing & Redistribution Flag**: The upstream repository does not include a `LICENSE` file. Redistribution permissions for `cardekho_dataset.csv` in a public repository are unresolved and should be reviewed by the repository owner.
 
 ### Key Upgrades Over the Original Project
 1. **Leakage-Safe ML Pipeline**: Replaced full-dataset refit/random split with dedicated Train / Validation / Conformal Calibration / Untouched Test partitions, fitting `ColumnTransformer` strictly on training folds.
