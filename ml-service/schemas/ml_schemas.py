@@ -1,4 +1,4 @@
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Literal
 from pydantic import BaseModel, Field
 
 
@@ -51,6 +51,9 @@ class RecommendRequest(BaseModel):
     seats: Optional[int] = Field(None, ge=2)
     top_k: int = Field(10, ge=1, le=30)
     allow_relaxed: bool = False
+    diversify: bool = True
+    max_per_model: int = Field(2, ge=1, le=10)
+    sort_by: Literal["relevance", "price_asc", "price_desc", "age_asc", "mileage_desc", "km_asc"] = "relevance"
 
 
 class RecommendedCar(BaseModel):
@@ -72,12 +75,19 @@ class RecommendedCar(BaseModel):
     budget_compatible: bool
     matching_preferences: List[str]
     mismatched_preferences: List[str]
+    score_breakdown: Dict[str, float] = Field(default_factory=dict)
+    score_explanation: str = ""
 
 
 class RecommendResponse(BaseModel):
     recommendations: List[RecommendedCar]
     total_candidates: int
     relaxed_used: bool
+    diversity_applied: bool = True
+    diversity_fallback_used: bool = False
+    unique_models_returned: int = 0
+    unique_brands_returned: int = 0
+    listing_notice: str = "Historical CarDekho dataset listings (not live dealer inventory)."
     latency_ms: float
 
 

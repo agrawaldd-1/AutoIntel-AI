@@ -1,0 +1,70 @@
+{
+  "model_version": "1.1.1",
+  "dataset_sha256": "72481e7f9dbe00166742504d68fa5be466a0f271271c536316e1bf1af96a38b0",
+  "python_version": "3.12.16",
+  "dependencies": {
+    "numpy": "2.0.2",
+    "pandas": "2.2.2",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.1.3",
+    "shap": "0.50.0",
+    "joblib": "1.5.3",
+    "mlflow": "2.19.0",
+    "scipy": "1.16.3",
+    "numba": "0.60.0",
+    "llvmlite": "0.43.0"
+  },
+  "feature_schema": {
+    "numeric": [
+      "vehicle_age",
+      "km_driven",
+      "mileage",
+      "engine",
+      "max_power",
+      "seats",
+      "km_per_year",
+      "power_to_engine_ratio",
+      "engine_power_log",
+      "brand_tier_ord"
+    ],
+    "categorical": [
+      "brand",
+      "model",
+      "seller_type",
+      "fuel_type",
+      "transmission_type",
+      "brand_tier"
+    ]
+  },
+  "expected_artifacts": [
+    "champion_price_model.joblib",
+    "tfidf_vectorizer.joblib",
+    "tfidf_matrix.joblib",
+    "rec_num_scaler.joblib",
+    "rec_num_scaled.joblib",
+    "knn_finder.joblib",
+    "cluster_scaler.joblib",
+    "kmeans_model.joblib",
+    "car_catalog.csv",
+    "model_metadata.json",
+    "drift_baseline.json",
+    "inference_test_cases.json",
+    "requirements-inference.txt"
+  ],
+  "checksums_sha256": {
+    "champion_price_model.joblib": "6f30cc4f1ddf561e14bf64c227fdb8e061b6d627ac435d27f418bca5c5f4c5be",
+    "tfidf_vectorizer.joblib": "36c8a0e06641f0187071d2ea971fc614cea95ad2d7d13cdbcd5914daf4857176",
+    "tfidf_matrix.joblib": "233a38d544f5590ec8b9e651e8d90560b7885654d14122c8fe19b65f41827e30",
+    "rec_num_scaler.joblib": "0676ee28704a56cf5deb03d726fdcff413174ff2a4a30615bc808890465a5507",
+    "rec_num_scaled.joblib": "06deaa89e4fcbb18b3daaf80318ff407fd33062e6da080fe488ea84263c230a3",
+    "knn_finder.joblib": "0d01ba397450544ef8fa567ad366d5db18afc969a01c4028d192118037d7da56",
+    "cluster_scaler.joblib": "663457fdd66c6d8f33cd2d3d1f5df1746a925af08a8e6cd2ba42b4ca167d83f2",
+    "kmeans_model.joblib": "ba0fa963b1763fe64b7d5e14acbda5a9a2ab3978e454b0329828f8f412c99041",
+    "car_catalog.csv": "aa9c7c486e0131060639f917bc702d18ad982edc84183075bd9c8d42403e5475",
+    "model_metadata.json": "47e91824438350f01bdacf79c9c13042091bc22136b92693e3edf604a9ecd2b1",
+    "drift_baseline.json": "8392b16cf634dbe2c1a76896111fad2d2580f1815e5f76497e4f8979aa20e5bb",
+    "inference_test_cases.json": "d25640806c6d825c29d98d3d1b5d5f700fe04709c96e6dc361d4616af83e98b9",
+    "requirements-inference.txt": "fd443ed27e4947c2d6c0021f8507f393255b4494170402e98162560c0f09630c"
+  },
+  "created_at_utc": "2026-12-30T13:18:07.823047Z"
+}

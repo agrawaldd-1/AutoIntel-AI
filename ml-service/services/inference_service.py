@@ -1,4 +1,5 @@
 import hashlib
+import importlib.metadata
 import json
 import os
 import time
@@ -61,26 +62,45 @@ class AutoIntelMLService:
         self.drift_baseline: Dict[str, Any] = {}
         self.shap_explainer = None
 
-    def validate_manifest(self) -> bool:
+    def validate_manifest(self) -> Dict[str, Any]:
         manifest_path = self.artifacts_dir / "artifact_manifest.json"
         if not manifest_path.exists():
-            return False
+            raise FileNotFoundError(f"Fail-closed: artifact_manifest.json missing in {self.artifacts_dir}")
         with open(manifest_path, "r", encoding="utf-8") as f:
             manifest = json.load(f)
+
+        expected_version = manifest.get("model_version")
+        if expected_version != "1.1.1":
+            raise ValueError(f"Fail-closed: unexpected model_version '{expected_version}', expected '1.1.1'")
+
+        for fname in manifest.get("expected_artifacts", []):
+            if not (self.artifacts_dir / fname).exists():
+                raise FileNotFoundError(f"Fail-closed: expected artifact missing: {fname}")
+
         for fname, expected_hash in manifest.get("checksums_sha256", {}).items():
             fpath = self.artifacts_dir / fname
             if not fpath.exists():
-                raise FileNotFoundError(f"Manifest artifact missing: {fname}")
+                raise FileNotFoundError(f"Fail-closed: manifest artifact missing: {fname}")
             actual_hash = _file_sha256(fpath)
             if actual_hash != expected_hash:
-                raise ValueError(f"Checksum mismatch for {fname}: expected {expected_hash}, got {actual_hash}")
-        return True
+                raise ValueError(f"Fail-closed: checksum mismatch for {fname}: expected {expected_hash}, got {actual_hash}")
+
+        runtime_checks = ["numpy", "pandas", "scikit-learn", "xgboost", "shap", "joblib", "scipy"]
+        manifest_deps = manifest.get("dependencies", {})
+        for pkg in runtime_checks:
+            if pkg in manifest_deps:
+                installed = importlib.metadata.version(pkg)
+                if installed != manifest_deps[pkg]:
+                    raise RuntimeError(
+                        f"Fail-closed: dependency mismatch for {pkg}: installed={installed}, manifest={manifest_deps[pkg]}"
+                    )
+        return manifest
 
     def load_artifacts(self) -> None:
         if not self.artifacts_dir.exists():
             raise FileNotFoundError(f"Artifacts directory not found: {self.artifacts_dir}")
 
-        self.validate_manifest()
+        manifest = self.validate_manifest()
 
         self.price_model = joblib.load(self.artifacts_dir / "champion_price_model.joblib")
         self.tfidf_vectorizer = joblib.load(self.artifacts_dir / "tfidf_vectorizer.joblib")
@@ -94,6 +114,10 @@ class AutoIntelMLService:
 
         with open(self.artifacts_dir / "model_metadata.json", "r", encoding="utf-8") as f:
             self.metadata = json.load(f)
+        if self.metadata.get("model_version") != manifest.get("model_version"):
+            raise ValueError(
+                f"Fail-closed: metadata version {self.metadata.get('model_version')} != manifest {manifest.get('model_version')}"
+            )
         with open(self.artifacts_dir / "drift_baseline.json", "r", encoding="utf-8") as f:
             self.drift_baseline = json.load(f)
 
@@ -278,6 +302,11 @@ class AutoIntelMLService:
                 "recommendations": [],
                 "total_candidates": 0,
                 "relaxed_used": relaxed_used,
+                "diversity_applied": bool(prefs.get("diversify", True)),
+                "diversity_fallback_used": False,
+                "unique_models_returned": 0,
+                "unique_brands_returned": 0,
+                "listing_notice": "Historical CarDekho dataset listings (not live dealer inventory).",
                 "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
             }
 
@@ -352,8 +381,57 @@ class AutoIntelMLService:
                 + (w_c * cat_sim if has_cat else 0.0)
             ) / active_w
 
+        filtered["text_sim"] = text_sim
+        filtered["num_sim"] = num_sim
+        filtered["cat_sim"] = cat_sim
         filtered["match_score"] = final_score
-        top_df = filtered.sort_values("match_score", ascending=False).head(prefs.get("top_k", 10))
+
+        # Deterministic tie-breaking by car_id
+        ranked_df = filtered.sort_values(
+            ["match_score", "car_id"], ascending=[False, True], kind="mergesort"
+        )
+
+        top_k = int(prefs.get("top_k", 10))
+        diversify = bool(prefs.get("diversify", True))
+        max_per_model = int(prefs.get("max_per_model", 2))
+        diversity_fallback_used = False
+
+        if diversify:
+            selected_rows = []
+            overflow_rows = []
+            model_counts: Dict[tuple[str, str], int] = {}
+            for _, row in ranked_df.iterrows():
+                key = (str(row["brand"]).lower(), str(row["model"]).lower())
+                cnt = model_counts.get(key, 0)
+                if cnt < max_per_model:
+                    selected_rows.append(row)
+                    model_counts[key] = cnt + 1
+                    if len(selected_rows) >= top_k:
+                        break
+                else:
+                    overflow_rows.append(row)
+
+            if len(selected_rows) < top_k and overflow_rows:
+                diversity_fallback_used = True
+                needed = top_k - len(selected_rows)
+                selected_rows.extend(overflow_rows[:needed])
+
+            top_df = pd.DataFrame(selected_rows) if selected_rows else ranked_df.head(0)
+        else:
+            top_df = ranked_df.head(top_k)
+
+        sort_by = prefs.get("sort_by", "relevance")
+        if not top_df.empty and sort_by != "relevance":
+            sort_map = {
+                "price_asc": (["selling_price", "car_id"], [True, True]),
+                "price_desc": (["selling_price", "car_id"], [False, True]),
+                "age_asc": (["vehicle_age", "car_id"], [True, True]),
+                "mileage_desc": (["mileage", "car_id"], [False, True]),
+                "km_asc": (["km_driven", "car_id"], [True, True]),
+            }
+            if sort_by in sort_map:
+                s_cols, s_asc = sort_map[sort_by]
+                top_df = top_df.sort_values(s_cols, ascending=s_asc, kind="mergesort")
 
         recs = []
         for _, r in top_df.iterrows():
@@ -378,6 +456,16 @@ class AutoIntelMLService:
                 else:
                     mismatches.append(f"Transmission: {r['transmission_type']}")
 
+            breakdown = {
+                "text_sim": round(float(r["text_sim"]), 3),
+                "num_sim": round(float(r["num_sim"]), 3),
+                "cat_sim": round(float(r["cat_sim"]), 3),
+            }
+            explanation = (
+                f"Match {float(r['match_score'])*100:.0f}% "
+                f"(Text {breakdown['text_sim']*100:.0f}%, Specs {breakdown['num_sim']*100:.0f}%, Category {breakdown['cat_sim']*100:.0f}%)"
+            )
+
             recs.append({
                 "car_id": int(r["car_id"]),
                 "brand": str(r["brand"]),
@@ -397,12 +485,22 @@ class AutoIntelMLService:
                 "budget_compatible": budget_ok,
                 "matching_preferences": matches,
                 "mismatched_preferences": mismatches,
+                "score_breakdown": breakdown,
+                "score_explanation": explanation,
             })
+
+        unique_models = len({(c["brand"], c["model"]) for c in recs})
+        unique_brands = len({c["brand"] for c in recs})
 
         return {
             "recommendations": recs,
             "total_candidates": total_candidates,
             "relaxed_used": relaxed_used,
+            "diversity_applied": diversify,
+            "diversity_fallback_used": diversity_fallback_used,
+            "unique_models_returned": unique_models,
+            "unique_brands_returned": unique_brands,
+            "listing_notice": "Historical CarDekho dataset listings (not live dealer inventory).",
             "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
         }
 

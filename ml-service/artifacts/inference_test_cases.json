@@ -1,0 +1,48 @@
+{
+  "price_prediction": {
+    "input": {
+      "brand": "Hyundai",
+      "model": "i20",
+      "vehicle_age": 5,
+      "km_driven": 45000,
+      "seller_type": "Individual",
+      "fuel_type": "Petrol",
+      "transmission_type": "Manual",
+      "mileage": 18.6,
+      "engine": 1197,
+      "max_power": 81.86,
+      "seats": 5
+    },
+    "expected_point_inr": 528835.39,
+    "expected_lower_inr": 407815.84,
+    "expected_upper_inr": 685767.45
+  },
+  "recommendation": {
+    "input": {
+      "min_budget": 400000,
+      "max_budget": 700000,
+      "fuel_type": "Petrol",
+      "transmission_type": "Manual",
+      "max_age": 6
+    },
+    "expected_top_car_ids": [
+      4957,
+      12435,
+      5780,
+      5419,
+      4186
+    ]
+  },
+  "knn_similar": {
+    "car_id": 0,
+    "top_k": 4
+  },
+  "kmeans": {
+    "optimal_k": 3,
+    "segment_labels": [
+      "Budget Value Cars",
+      "Mid-Range Everyday",
+      "Upper-Mid / Touring"
+    ]
+  }
+}

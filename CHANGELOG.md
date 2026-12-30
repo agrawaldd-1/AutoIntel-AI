@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.2] - 2026-12-30
+### Added / Improved (Phase 19)
+- Added diversity-aware re-ranking (`diversify=True`, `max_per_model=2`) with deterministic `car_id` tie-breaking and documented backfill fallback (`diversity_fallback_used`) in `ml-service/` and `ml/AutoIntel_ML.ipynb` Section 11, while preserving `diversify=False` for `v1.1.1` parity.
+- Added `sort_by` (`relevance`, `price_asc`, `price_desc`, `age_asc`, `mileage_desc`, `km_asc`), preferred brand, max km, min mileage filters, component `score_explanation`, and explicit historical listing notice in `RecommendPage.jsx`.
+- Fixed browser CORS & Vite dev proxy (`vite.config.js`, `backend/src/app.js`) and HTML5 `step="any"` validation (`ValuationPage.jsx`), plus added `start-dev.ps1`.
+
+## [1.1.1] - 2026-12-30
+### Integrated
+- Imported and SHA-256 verified Google Colab trained `v1.1.1` artifacts (`XGBoost_Baseline` champion; Validation MAE ₹91,224.78, Validation RMSE ₹173,308.76, Validation R² INR 0.9468; 90% Conformal empirical test coverage 90.95%).
+- Migrated `ml-service/` to clean Python 3.12 runtime (`numpy==2.0.2`, `pandas==2.2.2`, `scikit-learn==1.6.1`, `xgboost==3.1.3`, `shap==0.50.0`, `joblib==1.5.3`) with fail-closed manifest, checksum, and dependency version verification.
+- Preserved 4-configuration champion selection (`RandomForest_Baseline`, `RandomForest_Tuned`, `XGBoost_Baseline`, `XGBoost_Tuned`) in `ml/AutoIntel_ML.ipynb`.
+- Updated frontend UI with 4-model validation comparison table (displaying `N/A` for unavailable baseline CV/timing/size fields), `support_level` OOD badges, Deal Analysis vs asking price, and explicit listing-price/luxury limitations.
+- Added `MODEL_CARD.md` and updated `TEST_REPORT.md`, `PROGRESS.md`, `README.md`.
+
 ## [1.1.0-pretrain-audit] - 2026-12-30
 ### Changed / Fixed
 - Hardened `ml/AutoIntel_ML.ipynb` for Google Colab compatibility (pinned versions matching `ml-service/requirements.txt`, runtime restart note, CPU-safe `N_JOBS`).

@@ -31,3 +31,4 @@ React (Vite + Tailwind) ──▶ Express.js API (JWT + Zod + MongoDB Atlas) ─
 - `backend/` — Node.js / Express.js REST API with MongoDB Atlas, JWT authentication, and valuation/recommendation history.
 - `frontend/` — React.js + Vite + Tailwind CSS + Recharts web application.
 - `docs/` — Architecture, API, and deployment documentation.
+- [MODEL_CARD.md](MODEL_CARD.md) — Verified `v1.1.1` model performance, conformal coverage, and limitations.

@@ -46,14 +46,15 @@ export default function ValuationPage() {
     setLoading(true);
     setError('');
     try {
+      const { asking_price: _asking, ...specs } = values;
       const data = await mlApi.predictPrice({
-        ...values,
-        vehicle_age: Number(values.vehicle_age),
-        km_driven: Number(values.km_driven),
-        mileage: Number(values.mileage),
-        engine: Number(values.engine),
-        max_power: Number(values.max_power),
-        seats: Number(values.seats),
+        ...specs,
+        vehicle_age: Number(specs.vehicle_age),
+        km_driven: Number(specs.km_driven),
+        mileage: Number(specs.mileage),
+        engine: Number(specs.engine),
+        max_power: Number(specs.max_power),
+        seats: Number(specs.seats),
       });
       setResult(data);
     } catch (err) {
@@ -125,15 +126,21 @@ export default function ValuationPage() {
             </div>
             <div>
               <label className="block text-xs text-slate-400 mb-1">Mileage (km/l)</label>
-              <input type="number" step="0.1" {...register('mileage', { required: true })} className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              <input type="number" step="any" {...register('mileage', { required: true })} className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
             </div>
             <div>
               <label className="block text-xs text-slate-400 mb-1">Engine (CC)</label>
               <input type="number" {...register('engine', { required: true })} className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
             </div>
-            <div className="col-span-2">
-              <label className="block text-xs text-slate-400 mb-1">Max Power (BHP)</label>
-              <input type="number" step="0.1" {...register('max_power', { required: true })} className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+            <div className="col-span-2 grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Max Power (BHP)</label>
+                <input type="number" step="any" {...register('max_power', { required: true })} className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Asking Price (Optional INR, Deal Check)</label>
+                <input type="number" placeholder="e.g. 500000" {...register('asking_price')} className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
             </div>
           </div>
 
@@ -158,9 +165,20 @@ export default function ValuationPage() {
               <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs uppercase tracking-wider text-slate-400">Estimated Listing Price</span>
-                  <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-purple-500/15 text-purple-300 border border-purple-500/30">
-                    {result.market_segment}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${
+                      result.support_level === 'high'
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        : result.support_level === 'moderate'
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                        : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                    }`}>
+                      Support: {result.support_level || 'high'}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                      {result.market_segment}
+                    </span>
+                  </div>
                 </div>
                 <div className="text-3xl sm:text-4xl font-bold text-white">
                   {formatINR(result.estimated_price_inr)} <span className="text-base font-normal text-slate-400">({formatLakhs(result.estimated_price_inr)})</span>
@@ -177,6 +195,25 @@ export default function ValuationPage() {
                     <p className="text-xs font-medium text-slate-200 mt-0.5">{result.champion_model} v{result.model_version}</p>
                   </div>
                 </div>
+
+                {watch('asking_price') && Number(watch('asking_price')) > 0 && (
+                  <div className="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs flex items-center justify-between">
+                    <span className="text-slate-400">Deal Analysis vs Asking ({formatINR(watch('asking_price'))})</span>
+                    <span className={`font-semibold ${
+                      Number(watch('asking_price')) < result.lower_bound_inr
+                        ? 'text-emerald-400'
+                        : Number(watch('asking_price')) <= result.upper_bound_inr
+                        ? 'text-blue-400'
+                        : 'text-rose-400'
+                    }`}>
+                      {Number(watch('asking_price')) < result.lower_bound_inr
+                        ? 'Great Deal (Below Conformal Lower Bound)'
+                        : Number(watch('asking_price')) <= result.upper_bound_inr
+                        ? 'Fair Market Price (Within 90% Interval)'
+                        : 'Overpriced (Above Conformal Upper Bound)'}
+                    </span>
+                  </div>
+                )}
 
                 {result.drift_warnings?.length > 0 ? (
                   <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-amber-300 space-y-1">

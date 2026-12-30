@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
@@ -26,59 +27,113 @@ def test_metadata_and_segments():
     meta = client.get("/metadata")
     assert meta.status_code == 200
     m = meta.json()
-    assert "champion_model" in m
-    assert "conformal" in m
-    assert "brand_options" in m
+    assert m["model_version"] == "1.1.1"
+    assert m["champion_model"] == "XGBoost_Baseline"
+    for cfg in ["RandomForest_Baseline", "RandomForest_Tuned", "XGBoost_Baseline", "XGBoost_Tuned"]:
+        assert cfg in m["validation_comparison"]
 
     seg = client.get("/segments")
     assert seg.status_code == 200
     s = seg.json()
-    assert s["optimal_k"] >= 2
-    assert len(s["segments"]) == s["optimal_k"]
+    assert s["optimal_k"] == 3
+    assert len(s["segments"]) == 3
 
 
 @pytest.mark.skipif(not HAS_MODEL_ARTIFACTS, reason="Serialized .joblib artifacts are gitignored in CI")
-def test_predict_price_and_conformal_bounds():
+def test_v111_hyundai_i20_parity():
+    ref = json.loads((ARTIFACTS_DIR / "inference_test_cases.json").read_text(encoding="utf-8"))["price_prediction"]
+    res = client.post("/predict", json=ref["input"])
+    assert res.status_code == 200
+    data = res.json()
+    assert data["model_version"] == "1.1.1"
+    assert data["champion_model"] == "XGBoost_Baseline"
+    assert abs(data["estimated_price_inr"] - ref["expected_point_inr"]) < 1.0
+    assert abs(data["lower_bound_inr"] - ref["expected_lower_inr"]) < 1.0
+    assert abs(data["upper_bound_inr"] - ref["expected_upper_inr"]) < 1.0
+    assert data["lower_bound_inr"] <= data["estimated_price_inr"] <= data["upper_bound_inr"]
+    assert data["nominal_coverage"] == 0.9
+    assert len(data["shap_explanations"]) > 0
+    assert "(estimated from predicted price)" in data["market_segment"]
+
+
+@pytest.mark.skipif(not HAS_MODEL_ARTIFACTS, reason="Serialized .joblib artifacts are gitignored in CI")
+def test_rare_brand_and_ood_warnings():
     payload = {
-        "brand": "Hyundai",
-        "model": "i20",
-        "vehicle_age": 5,
-        "km_driven": 45000,
-        "seller_type": "Individual",
+        "brand": "Ferrari",
+        "model": "GTC4Lusso",
+        "vehicle_age": 3,
+        "km_driven": 3800,
+        "seller_type": "Dealer",
         "fuel_type": "Petrol",
-        "transmission_type": "Manual",
-        "mileage": 18.6,
-        "engine": 1197,
-        "max_power": 81.86,
-        "seats": 5,
+        "transmission_type": "Automatic",
+        "mileage": 9.0,
+        "engine": 6262,
+        "max_power": 680.0,
+        "seats": 4,
     }
     res = client.post("/predict", json=payload)
     assert res.status_code == 200
     data = res.json()
-    assert data["lower_bound_inr"] <= data["estimated_price_inr"] <= data["upper_bound_inr"]
-    assert data["nominal_coverage"] == 0.9
-    assert len(data["shap_explanations"]) > 0
-    assert data["market_segment"] != ""
+    assert data["support_level"] in ("low_ood", "moderate")
+    assert len(data["drift_warnings"]) > 0
 
 
 @pytest.mark.skipif(not HAS_MODEL_ARTIFACTS, reason="Serialized .joblib artifacts are gitignored in CI")
-def test_recommend_respects_mandatory_budget():
+def test_v111_recommendation_parity_and_constraints():
+    ref = json.loads((ARTIFACTS_DIR / "inference_test_cases.json").read_text(encoding="utf-8"))["recommendation"]
+    payload = {**ref["input"], "top_k": 5, "diversify": False}
+    res = client.post("/recommend", json=payload)
+    assert res.status_code == 200
+    data = res.json()
+    got_ids = [c["car_id"] for c in data["recommendations"]]
+    scores = [c["match_score"] for c in data["recommendations"]]
+    assert set(got_ids) == set(ref["expected_top_car_ids"])
+    assert scores == sorted(scores, reverse=True)
+    for car in data["recommendations"]:
+        assert 400000 <= car["selling_price"] <= 700000
+        assert car["fuel_type"] == "Petrol"
+        assert car["transmission_type"] == "Manual"
+        assert car["vehicle_age"] <= 6
+        assert car["budget_compatible"] is True
+
+
+@pytest.mark.skipif(not HAS_MODEL_ARTIFACTS, reason="Serialized .joblib artifacts are gitignored in CI")
+def test_diversity_reranking_and_sorting():
     payload = {
-        "min_budget": 350000,
-        "max_budget": 650000,
+        "min_budget": 400000,
+        "max_budget": 700000,
         "fuel_type": "Petrol",
         "transmission_type": "Manual",
-        "top_k": 5,
+        "max_age": 6,
+        "top_k": 10,
+        "diversify": True,
+        "max_per_model": 2,
+        "sort_by": "price_asc",
     }
     res = client.post("/recommend", json=payload)
     assert res.status_code == 200
     data = res.json()
-    assert len(data["recommendations"]) > 0
-    for car in data["recommendations"]:
-        assert 350000 <= car["selling_price"] <= 650000
-        assert car["fuel_type"] == "Petrol"
-        assert car["transmission_type"] == "Manual"
-        assert car["budget_compatible"] is True
+    assert data["diversity_applied"] is True
+    assert data["unique_models_returned"] >= 5
+    assert "Historical CarDekho" in data["listing_notice"]
+    counts = {}
+    prices = []
+    for c in data["recommendations"]:
+        k = (c["brand"], c["model"])
+        counts[k] = counts.get(k, 0) + 1
+        assert counts[k] <= 2
+        assert c["score_explanation"] != ""
+        prices.append(c["selling_price"])
+    assert prices == sorted(prices)
+
+
+@pytest.mark.skipif(not HAS_MODEL_ARTIFACTS, reason="Serialized .joblib artifacts are gitignored in CI")
+def test_no_result_recommendation_graceful():
+    res = client.post("/recommend", json={"brands": ["Ferrari"], "max_budget": 500000, "top_k": 10})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["total_candidates"] == 0
+    assert data["recommendations"] == []
 
 
 @pytest.mark.skipif(not HAS_MODEL_ARTIFACTS, reason="Serialized .joblib artifacts are gitignored in CI")

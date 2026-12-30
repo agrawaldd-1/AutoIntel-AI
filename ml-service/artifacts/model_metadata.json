@@ -1,6 +1,6 @@
 {
-  "model_version": "1.0.0",
-  "champion_model": "XGBoost_Tuned",
+  "model_version": "1.1.1",
+  "champion_model": "XGBoost_Baseline",
   "target_column": "selling_price",
   "target_definition": "Advertised listing price in INR (not verified transaction price)",
   "reference_year": 2021,
@@ -13,7 +13,9 @@
     "max_power",
     "seats",
     "km_per_year",
-    "power_to_engine_ratio"
+    "power_to_engine_ratio",
+    "engine_power_log",
+    "brand_tier_ord"
   ],
   "categorical_features": [
     "brand",
@@ -25,43 +27,57 @@
   ],
   "validation_comparison": {
     "RandomForest_Tuned": {
-      "mae_inr": 101909.72331168567,
-      "rmse_inr": 241517.5589718306,
-      "r2_inr": 0.9123368910909195,
-      "r2_log": 0.9314947648919695,
-      "medae_inr": 53799.428528907534,
-      "cv_rmse_log_mean": 0.1753674040926164,
-      "cv_rmse_log_std": 0.005542935843678131,
-      "tune_time_sec": 29.686459099990316,
-      "inference_ms_per_sample": 0.043561504626756446,
-      "model_size_mb": 11.000364303588867
+      "mae_inr": 95501.22882650411,
+      "rmse_inr": 197084.4670021145,
+      "r2_inr": 0.9311929465695516,
+      "r2_log": 0.9360791937410292,
+      "medae_inr": 51446.79362445208,
+      "cv_rmse_log_mean": 0.17473972316745864,
+      "cv_rmse_log_std": 0.005088101001032432,
+      "tune_time_sec": 76.65164821400003,
+      "inference_ms_per_sample": 0.03352378166230024,
+      "model_size_mb": 11.881665229797363
     },
     "XGBoost_Tuned": {
-      "mae_inr": 98292.93396323691,
-      "rmse_inr": 220470.45212907938,
-      "r2_inr": 0.9269499778747559,
-      "r2_log": 0.9353106715369309,
-      "medae_inr": 54230.921875,
-      "cv_rmse_log_mean": 0.16907116688821575,
-      "cv_rmse_log_std": 0.004477076695748687,
-      "tune_time_sec": 13.114448800013633,
-      "inference_ms_per_sample": 0.01128622964991513,
-      "model_size_mb": 0.4059762954711914
+      "mae_inr": 93255.9609375,
+      "rmse_inr": 183722.55395568613,
+      "r2_inr": 0.9402066469192505,
+      "r2_log": 0.9398787762052877,
+      "medae_inr": 52164.25,
+      "cv_rmse_log_mean": 0.16897284900584256,
+      "cv_rmse_log_std": 0.004734482815504732,
+      "tune_time_sec": 52.07310578700003,
+      "inference_ms_per_sample": 0.014304901715032767,
+      "model_size_mb": 0.3315563201904297
+    },
+    "RandomForest_Baseline": {
+      "mae_inr": 96131.72166264446,
+      "rmse_inr": 199357.7870049293,
+      "r2_inr": 0.9295964474778857,
+      "r2_log": 0.9356744498806602,
+      "medae_inr": 51851.91327983161
+    },
+    "XGBoost_Baseline": {
+      "mae_inr": 91224.78125,
+      "rmse_inr": 173308.75624734026,
+      "r2_inr": 0.9467929601669312,
+      "r2_log": 0.940027550849618,
+      "medae_inr": 51855.34375
     }
   },
   "final_test_metrics": {
-    "mae_inr": 123911.54074794639,
-    "rmse_inr": 855074.1054771462,
-    "r2_inr": 0.54915452003479,
-    "r2_log": 0.9391010625267298,
-    "medae_inr": 53858.5
+    "mae_inr": 119567.0859375,
+    "rmse_inr": 831912.9948353975,
+    "r2_inr": 0.665369987487793,
+    "r2_log": 0.9425435180351077,
+    "medae_inr": 50686.484375
   },
   "conformal": {
     "alpha": 0.1,
     "nominal_coverage": 0.9,
-    "q_hat_log": 0.2585449764128782,
-    "empirical_test_coverage": 0.8949416342412452,
-    "avg_test_interval_width_inr": 408881.75
+    "q_hat_log": 0.2598609378937624,
+    "empirical_test_coverage": 0.9095052083333334,
+    "avg_test_interval_width_inr": 408292.0
   },
   "kmeans": {
     "optimal_k": 3,
@@ -82,45 +98,196 @@
   "global_shap_top10": [
     {
       "Feature": "vehicle_age",
-      "Mean_Abs_SHAP_Log": 0.23957745730876923
+      "Mean_Abs_SHAP_Log": 0.20600345730781555
     },
     {
       "Feature": "max_power",
-      "Mean_Abs_SHAP_Log": 0.2319815307855606
+      "Mean_Abs_SHAP_Log": 0.19292482733726501
     },
     {
-      "Feature": "engine",
-      "Mean_Abs_SHAP_Log": 0.11654141545295715
+      "Feature": "engine_power_log",
+      "Mean_Abs_SHAP_Log": 0.10991546511650085
     },
     {
       "Feature": "model",
-      "Mean_Abs_SHAP_Log": 0.07039485327106831
+      "Mean_Abs_SHAP_Log": 0.07893240074037067
     },
     {
       "Feature": "km_driven",
-      "Mean_Abs_SHAP_Log": 0.05433616787195206
+      "Mean_Abs_SHAP_Log": 0.05574040859937668
     },
     {
-      "Feature": "brand",
-      "Mean_Abs_SHAP_Log": 0.0530045365406977
+      "Feature": "engine",
+      "Mean_Abs_SHAP_Log": 0.054008178412914276
     },
     {
       "Feature": "transmission_type",
-      "Mean_Abs_SHAP_Log": 0.04434756375849247
+      "Mean_Abs_SHAP_Log": 0.036572604440152645
+    },
+    {
+      "Feature": "brand_tier_ord",
+      "Mean_Abs_SHAP_Log": 0.026933327317237854
+    },
+    {
+      "Feature": "brand",
+      "Mean_Abs_SHAP_Log": 0.026275461781096965
     },
     {
       "Feature": "fuel_type",
-      "Mean_Abs_SHAP_Log": 0.02457748944289051
-    },
-    {
-      "Feature": "power_to_engine_ratio",
-      "Mean_Abs_SHAP_Log": 0.020961744710803032
-    },
-    {
-      "Feature": "km_per_year",
-      "Mean_Abs_SHAP_Log": 0.020238490775227547
+      "Mean_Abs_SHAP_Log": 0.02330855289255851
     }
   ],
+  "training_brand_counts": {
+    "Maruti": 2939,
+    "Hyundai": 1763,
+    "Honda": 884,
+    "Mahindra": 601,
+    "Toyota": 473,
+    "Ford": 470,
+    "Volkswagen": 373,
+    "Renault": 319,
+    "BMW": 261,
+    "Tata": 254,
+    "Mercedes-Benz": 201,
+    "Skoda": 199,
+    "Audi": 115,
+    "Datsun": 104,
+    "Land Rover": 31,
+    "Jaguar": 31,
+    "Jeep": 26,
+    "Kia": 19,
+    "Volvo": 12,
+    "Porsche": 12,
+    "MG": 12,
+    "Mini": 9,
+    "Lexus": 6,
+    "Isuzu": 6,
+    "Nissan": 6,
+    "Bentley": 2,
+    "Maserati": 2,
+    "Mercedes-AMG": 1,
+    "Force": 1
+  },
+  "training_model_counts": {
+    "i20": 532,
+    "Swift Dzire": 505,
+    "Alto": 457,
+    "Swift": 454,
+    "City": 449,
+    "Wagon R": 425,
+    "Grand": 352,
+    "Innova": 319,
+    "Verna": 292,
+    "i10": 237,
+    "Baleno": 231,
+    "Ecosport": 225,
+    "Polo": 223,
+    "Amaze": 213,
+    "Ciaz": 212,
+    "Creta": 201,
+    "Ertiga": 199,
+    "XUV500": 191,
+    "KWID": 180,
+    "Vitara": 170,
+    "Scorpio": 167,
+    "Figo": 160,
+    "Vento": 150,
+    "Celerio": 144,
+    "Duster": 130,
+    "Bolero": 128,
+    "Fortuner": 114,
+    "Rapid": 106,
+    "Jazz": 105,
+    "3": 89,
+    "Tiago": 84,
+    "Santro": 80,
+    "E-Class": 73,
+    "5": 72,
+    "Eeco": 72,
+    "C-Class": 70,
+    "A4": 62,
+    "WR-V": 60,
+    "Safari": 59,
+    "Superb": 56,
+    "GO": 53,
+    "Nexon": 50,
+    "RediGO": 46,
+    "Ignis": 46,
+    "Aspire": 41,
+    "Thar": 38,
+    "Civic": 38,
+    "KUV": 38,
+    "Octavia": 37,
+    "A6": 34,
+    "Venue": 34,
+    "X1": 31,
+    "Rover": 31,
+    "Elantra": 29,
+    "Endeavour": 27,
+    "XF": 27,
+    "Compass": 25,
+    "Hexa": 25,
+    "Camry": 23,
+    "GL-Class": 23,
+    "7": 22,
+    "S-Class": 22,
+    "Tigor": 22,
+    "CR-V": 18,
+    "KUV100": 17,
+    "Freestyle": 17,
+    "Seltos": 17,
+    "X5": 16,
+    "Q7": 15,
+    "X3": 14,
+    "Marazzo": 13,
+    "Harrier": 13,
+    "Hector": 12,
+    "Yaris": 11,
+    "6": 10,
+    "Cooper": 9,
+    "Triber": 9,
+    "Dzire VXI": 8,
+    "Cayenne": 8,
+    "S-Presso": 8,
+    "XUV300": 7,
+    "GLS": 7,
+    "Glanza": 6,
+    "CLS": 6,
+    "Tucson": 5,
+    "Kicks": 5,
+    "redi-GO": 5,
+    "Z4": 4,
+    "XC90": 4,
+    "A8": 4,
+    "ES": 4,
+    "XC": 4,
+    "D-Max": 4,
+    "XL6": 3,
+    "XE": 3,
+    "Dzire ZXI": 3,
+    "X4": 3,
+    "Continental": 2,
+    "Alturas": 2,
+    "MUX": 2,
+    "Dzire LXI": 2,
+    "Macan": 2,
+    "Panamera": 2,
+    "Carnival": 2,
+    "S90": 2,
+    "XC60": 2,
+    "Ghibli": 1,
+    "Aura": 1,
+    "F-PACE": 1,
+    "Altroz": 1,
+    "C": 1,
+    "CR": 1,
+    "X-Trail": 1,
+    "Quattroporte": 1,
+    "Gurkha": 1,
+    "RX": 1,
+    "NX": 1,
+    "Wrangler": 1
+  },
   "brand_options": [
     "Audi",
     "BMW",
@@ -131,7 +298,6 @@
     "Ford",
     "Honda",
     "Hyundai",
-    "ISUZU",
     "Isuzu",
     "Jaguar",
     "Jeep",
@@ -214,9 +380,6 @@
       "Verna",
       "i10",
       "i20"
-    ],
-    "ISUZU": [
-      "MUX"
     ],
     "Isuzu": [
       "D-Max",
@@ -358,5 +521,5 @@
     "Individual",
     "Trustmark Dealer"
   ],
-  "exported_at_utc": "2026-12-30T06:36:05.874551Z"
+  "exported_at_utc": "2026-12-30T13:18:07.077958Z"
 }
