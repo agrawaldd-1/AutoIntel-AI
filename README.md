@@ -6,11 +6,11 @@ AutoIntel AI is an end-to-end Machine Learning and Full-Stack platform for **use
 
 This project builds upon and significantly extends the original work by **Aditya9114**:
 - Original Repository: [Car-price-predictor-recommender](https://github.com/Aditya9114/Car-price-predictor-recommender.git)
-- Dataset: `cardekho_dataset.csv` (15,411 used-car listings from CarDekho, preserved unmodified in `ml/dataset/cardekho_dataset.csv`).
-- **Licensing & Redistribution Flag**: The upstream repository does not include a `LICENSE` file. Redistribution permissions for `cardekho_dataset.csv` in a public repository are unresolved and should be reviewed by the repository owner.
+- Dataset: `cardekho_dataset.csv` (15,411 used-car listings from CarDekho, untracked from `HEAD` pending licensing resolution; keep locally in `ml/dataset/cardekho_dataset.csv`).
+- **Licensing & Redistribution Flag**: The upstream repository does not include a `LICENSE` file. Redistribution permissions for `cardekho_dataset.csv` and derived catalog CSVs in a public repository are unresolved. Both `ml/dataset/cardekho_dataset.csv` and `ml-service/artifacts/car_catalog.csv` have been untracked from the current `HEAD` tree (note: untracking does not remove historical Git commits without a history rewrite).
 
 ### Key Upgrades Over the Original Project
-1. **Leakage-Safe ML Pipeline**: Replaced full-dataset refit/random split with dedicated Train / Validation / Conformal Calibration / Untouched Test partitions, fitting `ColumnTransformer` strictly on training folds.
+1. **Leakage-Safe ML Pipeline**: Replaced full-dataset refit/random split with dedicated Train / Validation / Conformal Calibration / Diagnostic Test partitions, fitting `ColumnTransformer` strictly on training folds. (Note: the diagnostic test partition was previously inspected during Phase 9 and is not an independent holdout confirmation.)
 2. **Model Comparison & Tuning**: Trained, tuned (`RandomizedSearchCV`), and compared **Random Forest Regressor** and **XGBoost Regressor** with MLflow experiment tracking.
 3. **Uncertainty Estimation**: Added **Split Conformal Prediction** to return calibrated lower and upper price bounds alongside point estimates.
 4. **Explainable AI (XAI)**: Integrated **SHAP** global and per-prediction local feature attributions.

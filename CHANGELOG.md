@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.3-audit] - 2026-12-30
+### Fixed (Phase 19.1 Independent GitHub Audit)
+- Fixed ambiguous SHAP categorical prefix aggregation (`brand` vs `brand_tier`) using longest-first matching in `inference_service.py` and `ml/AutoIntel_ML.ipynb`.
+- Fixed stale `1.1.0` version string and separated parity vs diversified recommendation test cases in `ml/AutoIntel_ML.ipynb`.
+- Added `min_budget <= max_budget` validation in Pydantic (`RecommendRequest`) and Express Zod (`recommendSchema`), plus explicit `sort_scope: "selected_top_k"`.
+- Hardened backend `JWT_SECRET` enforcement in production, added 15s `AbortSignal.timeout` in `mlClient.js`, and added `/health/live` & `/health/ready` (503 when artifacts unavailable).
+- Untracked `ml/dataset/cardekho_dataset.csv` and `ml-service/artifacts/car_catalog.csv` from `HEAD` while preserving local copies.
+- Added synthetic fixture-based CI tests (`test_synthetic_ci.py`) and measured ML startup (`0.40 s`) and peak RAM (`193.3 MB`).
+
 ## [1.1.2] - 2026-12-30
 ### Added / Improved (Phase 19)
 - Added diversity-aware re-ranking (`diversify=True`, `max_per_model=2`) with deterministic `car_id` tie-breaking and documented backfill fallback (`diversity_fallback_used`) in `ml-service/` and `ml/AutoIntel_ML.ipynb` Section 11, while preserving `diversify=False` for `v1.1.1` parity.

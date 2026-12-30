@@ -16,6 +16,7 @@ venv/
 .venv312/
 mlruns/
 *.zip
+ml/dataset/*.csv
 car_catalog.csv
 car_catalog.parquet
 *.joblib
