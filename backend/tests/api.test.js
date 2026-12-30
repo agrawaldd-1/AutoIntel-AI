@@ -2,11 +2,23 @@ import request from 'supertest';
 import app from '../src/app.js';
 
 describe('AutoIntel AI Backend API', () => {
-  test('GET /api/health returns 200 ok', async () => {
+  test('GET /api/health and /api/health/live return 200', async () => {
     const res = await request(app).get('/api/health');
     expect(res.statusCode).toBe(200);
     expect(res.body.status).toBe('ok');
     expect(res.body.service).toBe('autointel-backend');
+
+    const live = await request(app).get('/api/health/live');
+    expect(live.statusCode).toBe(200);
+    expect(live.body.status).toBe('live');
+  });
+
+  test('POST /api/ml/recommend rejects min_budget > max_budget with 400', async () => {
+    const res = await request(app).post('/api/ml/recommend').send({
+      min_budget: 900000,
+      max_budget: 400000,
+    });
+    expect(res.statusCode).toBe(400);
   });
 
   test('POST /api/ml/predict validates invalid payload with 400', async () => {

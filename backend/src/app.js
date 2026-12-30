@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { mlClient } from './services/mlClient.js';
 import authRoutes from './routes/authRoutes.js';
 import mlRoutes from './routes/mlRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
@@ -35,6 +36,19 @@ app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'autointel-backend', environment: env.nodeEnv });
+});
+
+app.get('/api/health/live', (req, res) => {
+  res.json({ status: 'live', service: 'autointel-backend' });
+});
+
+app.get('/api/health/ready', async (req, res) => {
+  try {
+    const ml = await mlClient.ready();
+    return res.json({ status: 'ready', service: 'autointel-backend', ml });
+  } catch (err) {
+    return res.status(err.status || 503).json({ status: 'not_ready', error: err.message });
+  }
 });
 
 app.use('/api/auth', authRoutes);

@@ -25,25 +25,30 @@ export const predictSchema = z.object({
   seats: z.coerce.number().int().min(2).max(14),
 });
 
-export const recommendSchema = z.object({
-  min_budget: z.coerce.number().min(0).nullable().optional(),
-  max_budget: z.coerce.number().min(0).nullable().optional(),
-  brands: z.array(z.string()).nullable().optional(),
-  models: z.array(z.string()).nullable().optional(),
-  fuel_type: z.string().nullable().optional(),
-  transmission_type: z.string().nullable().optional(),
-  min_mileage: z.coerce.number().min(0).nullable().optional(),
-  engine: z.coerce.number().positive().nullable().optional(),
-  max_power: z.coerce.number().positive().nullable().optional(),
-  max_km: z.coerce.number().min(0).nullable().optional(),
-  max_age: z.coerce.number().int().min(0).nullable().optional(),
-  seats: z.coerce.number().int().min(2).nullable().optional(),
-  top_k: z.coerce.number().int().min(1).max(30).default(10),
-  allow_relaxed: z.boolean().default(false),
-  diversify: z.boolean().default(true),
-  max_per_model: z.coerce.number().int().min(1).max(10).default(2),
-  sort_by: z.enum(['relevance', 'price_asc', 'price_desc', 'age_asc', 'mileage_desc', 'km_asc']).default('relevance'),
-});
+export const recommendSchema = z
+  .object({
+    min_budget: z.coerce.number().min(0).nullable().optional(),
+    max_budget: z.coerce.number().min(0).nullable().optional(),
+    brands: z.array(z.string()).nullable().optional(),
+    models: z.array(z.string()).nullable().optional(),
+    fuel_type: z.string().nullable().optional(),
+    transmission_type: z.string().nullable().optional(),
+    min_mileage: z.coerce.number().min(0).nullable().optional(),
+    engine: z.coerce.number().positive().nullable().optional(),
+    max_power: z.coerce.number().positive().nullable().optional(),
+    max_km: z.coerce.number().min(0).nullable().optional(),
+    max_age: z.coerce.number().int().min(0).nullable().optional(),
+    seats: z.coerce.number().int().min(2).nullable().optional(),
+    top_k: z.coerce.number().int().min(1).max(30).default(10),
+    allow_relaxed: z.boolean().default(false),
+    diversify: z.boolean().default(true),
+    max_per_model: z.coerce.number().int().min(1).max(10).default(2),
+    sort_by: z.enum(['relevance', 'price_asc', 'price_desc', 'age_asc', 'mileage_desc', 'km_asc']).default('relevance'),
+  })
+  .refine(
+    (d) => d.min_budget == null || d.max_budget == null || d.min_budget <= d.max_budget,
+    { message: 'min_budget must not exceed max_budget', path: ['min_budget'] }
+  );
 
 export const similarSchema = z.object({
   car_id: z.coerce.number().int().min(0),
